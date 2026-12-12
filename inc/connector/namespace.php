@@ -297,48 +297,66 @@ function pre_clear_scheduled_hook( $pre, $hook, $args, $wp_error = false ) {
 		return $pre;
 	}
 
-	// First check if the job exists already.
-	$jobs = Job::get_jobs_by_query( [
-		'hook' => $hook,
-		'args' => $args,
-		'limit' => 100,
-		'__raw' => true,
-	] );
-
-	if ( is_wp_error( $jobs ) ) {
-		if ( $wp_error ) {
-			return $jobs;
-		}
-		return false;
-	}
-
-	if ( empty( $jobs ) ) {
-		return 0;
-	}
-
-	$ids = wp_list_pluck( $jobs, 'id' );
-
 	global $wpdb;
 
-	// Clear all scheduled events for this site
 	$table = Job::get_table();
+	$deleted = 0;
 
-	$sql = "DELETE FROM `{$table}` WHERE site = %d";
-	$sql_params[] = get_current_blog_id();
+	// Delete in batches so a hook with a very large number of events
+	// (e.g. scheduled by a runaway process) is fully cleared without
+	// loading every job into memory at once. Previously only the first
+	// batch of 100 was deleted and the rest were silently left behind.
+	do {
+		$jobs = Job::get_jobs_by_query( [
+			'hook' => $hook,
+			'args' => $args,
+			'limit' => 100,
+			'__raw' => true,
+		] );
 
-	$sql .= ' AND id IN(' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')';
-	$sql_params = array_merge( $sql_params, $ids );
+		if ( is_wp_error( $jobs ) ) {
+			if ( $wp_error ) {
+				return $jobs;
+			}
+			return false;
+		}
 
-	$query = $wpdb->prepare( $sql, $sql_params );
-	$results = $wpdb->query( $query );
+		if ( empty( $jobs ) ) {
+			break;
+		}
 
-	// Flush the caches.
-	Job::flush_query_cache();
-	foreach ( $ids as $id ) {
-		wp_cache_delete( "job::{$id}", 'cavalcade-jobs' );
-	}
+		$ids = wp_list_pluck( $jobs, 'id' );
 
-	return $results;
+		// Clear all scheduled events for this site
+		$sql = "DELETE FROM `{$table}` WHERE site = %d";
+		$sql_params = [ get_current_blog_id() ];
+
+		$sql .= ' AND id IN(' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')';
+		$sql_params = array_merge( $sql_params, $ids );
+
+		$query = $wpdb->prepare( $sql, $sql_params );
+		$results = $wpdb->query( $query );
+
+		if ( false === $results ) {
+			return false;
+		}
+
+		$deleted += $results;
+
+		// Flush the caches.
+		Job::flush_query_cache();
+		foreach ( $ids as $id ) {
+			wp_cache_delete( "job::{$id}", 'cavalcade-jobs' );
+		}
+
+		// If nothing was deleted, looping would query the same jobs
+		// forever; bail out instead.
+		if ( 0 === $results ) {
+			break;
+		}
+	} while ( count( $jobs ) === 100 );
+
+	return $deleted;
 }
 
 /**
