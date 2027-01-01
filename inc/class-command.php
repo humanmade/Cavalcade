@@ -47,7 +47,23 @@ class Command extends WP_CLI_Command {
 	/**
 	 * Show logs on completed jobs
 	 *
-	 * @synopsis [--format=<format>] [--fields=<fields>] [--job=<job-id>] [--hook=<hook>]
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : Output format. Defaults to table.
+	 *
+	 * [--fields=<fields>]
+	 * : Comma-separated fields. Defaults to job,hook,timestamp,status.
+	 *
+	 * [--job=<job-id>]
+	 * : Show entries for this job ID.
+	 *
+	 * [--hook=<hook>]
+	 * : Show entries for this hook name.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     $ wp cavalcade log --job=42 --format=json
 	 */
 	public function log( $args, $assoc_args ) {
 
@@ -92,7 +108,41 @@ class Command extends WP_CLI_Command {
 	/**
 	 * Show jobs.
 	 *
-	 * @synopsis [--format=<format>] [--id=<job-id>] [--site=<site-id>] [--hook=<hook>] [--status=<status>] [--limit=<limit>] [--page=<page>] [--order=<order>] [--orderby=<orderby>]
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : Output format. Defaults to table.
+	 *
+	 * [--fields=<fields>]
+	 * : Comma-separated fields. Defaults to id,site,hook,start,nextrun,status.
+	 *
+	 * [--id=<job-id>]
+	 * : Only show this job ID.
+	 *
+	 * [--site=<site-id>]
+	 * : Filter by site ID.
+	 *
+	 * [--hook=<hook>]
+	 * : Filter by hook name.
+	 *
+	 * [--status=<status>]
+	 * : Filter by job status: waiting, running, failed, or completed.
+	 *
+	 * [--limit=<limit>]
+	 * : Jobs per page. Defaults to 20.
+	 *
+	 * [--page=<page>]
+	 * : Page to display, starting at 1.
+	 *
+	 * [--order=<order>]
+	 * : Sort direction: ASC or DESC. Defaults to DESC.
+	 *
+	 * [--orderby=<orderby>]
+	 * : Sort by id (default), site, hook, args, start, nextrun, or status.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     $ wp cavalcade jobs --status=failed --limit=10 --fields=id,hook,status
 	 */
 	public function jobs( $args, $assoc_args ) {
 
