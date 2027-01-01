@@ -138,7 +138,7 @@ class Command extends WP_CLI_Command {
 	 * : Sort direction: ASC or DESC. Defaults to DESC.
 	 *
 	 * [--orderby=<orderby>]
-	 * : Sort by id (default), site, hook, args, start, nextrun, interval, or status.
+	 * : Sort by id (default), site, hook, args, start, nextrun, or status.
 	 *
 	 * ## EXAMPLES
 	 *
